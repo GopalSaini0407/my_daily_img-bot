@@ -6,11 +6,12 @@ import html
 import logging
 import requests
 import telebot
+import threading
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from urllib.parse import quote
 from dotenv import load_dotenv
-
+from flask import Flask
 
 # ======================================================
 # 1. LOAD .env FILE
@@ -62,6 +63,24 @@ FORMATS = {
     "insta_short": (1080, 1920),
     "insta_long": (1080, 1350),
 }
+
+# Flask health check app
+app = Flask(__name__)
+
+
+@app.route("/", methods=["GET", "HEAD"])
+def health_check():
+    return "OK", 200
+
+
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(
+        host="0.0.0.0",
+        port=port,
+        debug=False,
+        use_reloader=False
+    )
 
 
 # ======================================================
@@ -1173,6 +1192,9 @@ def handle_search(message):
 # ======================================================
 
 if __name__ == "__main__":
+    flask_thread = threading.Thread(target=run_flask, daemon=True)
+    flask_thread.start()
+
     print("My Daily Photos Bot is running...")
 
     bot.infinity_polling(
